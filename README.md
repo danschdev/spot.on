@@ -6,6 +6,7 @@ Minimal PHP 8.4 starter app configured to run locally with Nginx + PHP-FPM in Do
 
 - `public/index.php` — Web entrypoint (renders `Hello, World!`)
 - `composer.json` / `composer.lock` — Composer package configuration (targets PHP 8.4 via `config.platform.php`)
+- `.env.example` — Tracked template for environment variables (`.env` and `.env.production` are gitignored)
 - `docker/nginx/default.conf` — Nginx site configuration
 - `docker/php/Dockerfile` — PHP 8.4 FPM Alpine image definition
 - `docker/php/php.ini` — Local PHP development settings
@@ -29,6 +30,22 @@ Edits to files inside `public/` (and anywhere in the project) are mounted live i
 ```powershell
 docker compose down
 ```
+
+## Environment variables & Spotify API
+
+Environment files are loaded via `vlucas/phpdotenv` in `public/index.php` (using `createImmutable()->safeLoad()`), so real environment variables always take precedence and editing `.env` locally takes effect on the next request without restarting Docker:
+
+- `.env` — Local development (loaded by default when `APP_ENV` is unset or `local`; also read by Docker Compose for `APP_PORT`)
+- `.env.production` — Production (loaded when `APP_ENV=production` is set in the environment)
+- `.env.example` — Safe template committed to Git (`.env` and `.env.production` are gitignored)
+
+Replace the placeholders in `.env` (and later `.env.production`) with the values from your [Spotify Developer Dashboard](https://developer.spotify.com/dashboard):
+
+- `SPOTIFY_CLIENT_ID`
+- `SPOTIFY_CLIENT_SECRET`
+- `SPOTIFY_REDIRECT_URI` (Spotify requires an explicit loopback IP with port like `http://127.0.0.1:8080/callback` for local HTTP — `localhost` is rejected — and `https://...` in production)
+
+In PHP code, read them from `$_ENV`, e.g. `$_ENV['SPOTIFY_CLIENT_ID']`.
 
 ## Composer
 

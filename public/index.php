@@ -2,7 +2,15 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+use Dotenv\Dotenv;
+
+$rootDir = dirname(__DIR__);
+require $rootDir . '/vendor/autoload.php';
+
+$appEnv = getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'local');
+$envFile = $appEnv === 'production' ? '.env.production' : '.env';
+
+Dotenv::createImmutable($rootDir, $envFile)->safeLoad();
 
 ?>
 <!doctype html>
