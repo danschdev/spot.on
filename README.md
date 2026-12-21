@@ -5,6 +5,7 @@ Minimal PHP 8.4 starter app configured to run locally with Nginx + PHP-FPM in Do
 ## Structure
 
 - `public/index.php` — Web entrypoint (renders `Hello, World!`)
+- `composer.json` / `composer.lock` — Composer package configuration (targets PHP 8.4 via `config.platform.php`)
 - `docker/nginx/default.conf` — Nginx site configuration
 - `docker/php/Dockerfile` — PHP 8.4 FPM Alpine image definition
 - `docker/php/php.ini` — Local PHP development settings
@@ -28,6 +29,20 @@ Edits to files inside `public/` (and anywhere in the project) are mounted live i
 ```powershell
 docker compose down
 ```
+
+## Composer
+
+Composer is configured in `composer.json` to target PHP `8.4.0` (`config.platform.php`), so running Composer from your Windows host (currently PHP 8.2.12) still resolves packages compatible with the PHP 8.4 container.
+
+```powershell
+# Install dependencies and generate vendor/autoload.php
+composer install
+
+# Add a PHP package
+composer require vendor/package
+```
+
+> **Note:** Composer manages PHP libraries/packages (and can check required extensions via `ext-*` entries in `composer.json`). Compiled PHP extensions (e.g., `pdo_mysql`, `intl`, `gd`) are installed in `docker/php/Dockerfile`.
 
 ## Useful commands
 
