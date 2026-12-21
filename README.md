@@ -4,7 +4,11 @@ Minimal PHP 8.4 starter app configured to run locally with Nginx + PHP-FPM in Do
 
 ## Structure
 
-- `public/index.php` — Web entrypoint (renders `Hello, World!`)
+- `src/bootstrap.php` — Shared autoloader, `.env` loader, and `envValue()` helper
+- `src/Spotify/SpotifyTokenClient.php` — Reusable class for requesting Spotify access tokens (Client Credentials flow)
+- `public/index.php` — Web entrypoint (renders `Hello, World!` and links to the Spotify test pages)
+- `public/spotify-test.php` — Browser page that requests a Spotify access token and shows success or failure
+- `public/spotify-playlist.php` — Browser page that fetches and displays a playlist's title, song titles, and artists
 - `composer.json` / `composer.lock` — Composer package configuration (targets PHP 8.4 via `config.platform.php`)
 - `.env.example` — Tracked template for environment variables (`.env` and `.env.production` are gitignored)
 - `docker/nginx/default.conf` — Nginx site configuration
@@ -44,8 +48,16 @@ Replace the placeholders in `.env` (and later `.env.production`) with the values
 - `SPOTIFY_CLIENT_ID`
 - `SPOTIFY_CLIENT_SECRET`
 - `SPOTIFY_REDIRECT_URI` (Spotify requires an explicit loopback IP with port like `http://127.0.0.1:8080/callback` for local HTTP — `localhost` is rejected — and `https://...` in production)
+- `SPOTIFY_PLAYLIST_ID` (Spotify playlist ID for `/spotify-playlist.php`)
 
-In PHP code, read them from `$_ENV`, e.g. `$_ENV['SPOTIFY_CLIENT_ID']`.
+In PHP code, read them from `$_ENV` (or via `envValue('KEY')`), e.g. `$_ENV['SPOTIFY_CLIENT_ID']`.
+
+Once your credentials are saved in `.env`, open:
+
+- http://127.0.0.1:8080/spotify-test.php — tests requesting an access token via the Client Credentials flow
+- http://127.0.0.1:8080/spotify-playlist.php — fetches playlist title, song titles, and artists using `SPOTIFY_PLAYLIST_ID`
+
+> **Note:** Under Spotify's February 2026 Web API rules, Client Credentials tokens cannot read playlist items on restricted/Development Mode apps (user OAuth is required for playlists owned or collaborated on by the user, and Spotify-owned editorial playlists omit items).
 
 ## Composer
 

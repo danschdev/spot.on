@@ -2,15 +2,7 @@
 
 declare(strict_types=1);
 
-use Dotenv\Dotenv;
-
-$rootDir = dirname(__DIR__);
-require $rootDir . '/vendor/autoload.php';
-
-$appEnv = getenv('APP_ENV') ?: ($_ENV['APP_ENV'] ?? 'local');
-$envFile = $appEnv === 'production' ? '.env.production' : '.env';
-
-Dotenv::createImmutable($rootDir, $envFile)->safeLoad();
+require dirname(__DIR__) . '/src/bootstrap.php';
 
 ?>
 <!doctype html>
@@ -22,5 +14,7 @@ Dotenv::createImmutable($rootDir, $envFile)->safeLoad();
 </head>
 <body>
     <h1>Hello, World!</h1>
+    <p><a href="/spotify-test.php">Test Spotify API token request</a></p>
+    <p><a href="/spotify-playlist.php">Test Spotify public playlist fetch</a></p>
 </body>
 </html>
