@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Spotify\SpotifyOAuthClient;
 use App\Spotify\SpotifyTokenClient;
+use App\Spotify\SpotifyUserSession;
 
 /** @var array{app_env: string, env_file: string} $config */
 $config = require dirname(__DIR__) . '/src/bootstrap.php';
@@ -213,6 +215,8 @@ $playlistId = envValue('SPOTIFY_PLAYLIST_ID');
 
 $endpoint = 'GET ' . SPOTIFY_API_BASE . '/playlists/' . ($playlistId !== '' ? $playlistId : '{SPOTIFY_PLAYLIST_ID}');
 $result = null;
+$authFlowLabel = 'authorization_code (session)';
+$needsLogin = false;
 
 $validationError = SpotifyTokenClient::validateCredentials($clientId, $clientSecret, $config['env_file']);
 if ($validationError !== null) {
@@ -234,7 +238,7 @@ if ($validationError !== null) {
     $result = [
         'ok' => false,
         'summary' => 'Playlist ID is not configured yet',
-        'details' => "{$problem} Update {$config['env_file']} with a public Spotify playlist ID.",
+        'details' => "{$problem} Update {$config['env_file']} with a Spotify playlist ID.",
         'http_status' => null,
         'duration_ms' => null,
         'playlist_title' => null,
@@ -242,8 +246,10 @@ if ($validationError !== null) {
         'items_missing' => false,
     ];
 } else {
-    $tokenResult = (new SpotifyTokenClient($clientId, $clientSecret))->requestAccessToken();
+    $oauthClient = new SpotifyOAuthClient($clientId, $clientSecret);
+    $tokenResult = SpotifyUserSession::getValidAccessToken($oauthClient);
     if (!$tokenResult['ok'] || $tokenResult['access_token'] === null) {
+        $needsLogin = true;
         $result = [
             'ok' => false,
             'summary' => $tokenResult['summary'],
@@ -255,6 +261,9 @@ if ($validationError !== null) {
             'items_missing' => false,
         ];
     } else {
+        if ($tokenResult['refreshed']) {
+            $authFlowLabel = 'authorization_code (refreshed)';
+        }
         $result = fetchSpotifyPlaylist($tokenResult['access_token'], $playlistId);
     }
 }
@@ -470,6 +479,9 @@ $badgeLabel = $isOk ? 'Success' : 'Failure';
                 <dt>Endpoint</dt>
                 <dd><?= escapeHtml($endpoint) ?></dd>
 
+                <dt>Flow</dt>
+                <dd><?= escapeHtml($authFlowLabel) ?></dd>
+
                 <dt>Environment</dt>
                 <dd><?= escapeHtml($config['app_env']) ?> (<?= escapeHtml($config['env_file']) ?>)</dd>
 
@@ -512,7 +524,12 @@ $badgeLabel = $isOk ? 'Success' : 'Failure';
             <?php endif; ?>
 
             <div class="actions">
-                <a class="btn" href="/spotify-playlist.php">Reload playlist</a>
+                <?php if ($needsLogin): ?>
+                    <a class="btn" href="/spotify-login.php">Log in with Spotify</a>
+                <?php else: ?>
+                    <a class="btn" href="/spotify-playlist.php">Reload playlist</a>
+                    <a class="link" href="/spotify-logout.php">Log out</a>
+                <?php endif; ?>
                 <a class="link" href="/spotify-test.php">Token test →</a>
                 <a class="link" href="/">← Back to home</a>
             </div>
